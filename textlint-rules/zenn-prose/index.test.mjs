@@ -418,3 +418,361 @@ test('.textlintrc.json で並立助詞・記号連続・口語文末を許可し
     ],
   );
 });
+
+test('Zenn front matter のクリティカル制約（topics 18 字上限・個数・文字種・title・emoji・type・published・published_at・publication_name）を検査する', async () => {
+  const validMd = [
+    '---',
+    "title: '有効な記事タイトル'",
+    "emoji: '🔮'",
+    "type: 'tech' # tech: 技術記事 / idea: アイデア",
+    "topics: ['tanstack', 'typescript', 'vitest', 'test', 'pbt']",
+    'published: false',
+    "publication_name: 'dress_code'",
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  assert.deepEqual(await lintZennProse(validMd), []);
+
+  const invalidTopicsMd = [
+    '---',
+    "title: '有効な記事タイトル'",
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['tanstack', 'typescript', 'vitest', 'test', 'propertybasedtesting']",
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const topicLenMessages = await lintZennProse(invalidTopicsMd);
+  assert.equal(topicLenMessages.length, 1);
+  assert.equal(topicLenMessages[0].line, 5);
+  assert.match(topicLenMessages[0].message, /18 字以内/);
+
+  const multiInvalidMd = [
+    '---',
+    `title: '${'あ'.repeat(71)}'`,
+    "emoji: '🔮🦀'",
+    "type: 'blog'",
+    "topics: ['a', 'b', 'c', 'd', 'e', 'f-1']",
+    "published: 'false'",
+    "published_at: '2099-01-01 12:00'",
+    "publication_name: 'Bad-Name'",
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const multiMessages = await lintZennProse(multiInvalidMd);
+  assert.deepEqual(
+    multiMessages.map((m) => m.line),
+    [2, 3, 4, 5, 5, 6, 8],
+  );
+
+  const futureUnpublishedMd = [
+    '---',
+    "title: '予約記事'",
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published: false',
+    "published_at: '2099-01-01 12:00'",
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const scheduleMessages = await lintZennProse(futureUnpublishedMd);
+  assert.equal(scheduleMessages.length, 1);
+  assert.equal(scheduleMessages[0].line, 7);
+  assert.match(scheduleMessages[0].message, /published: true/);
+
+  const badDateMd = [
+    '---',
+    "title: '日付不正'",
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published: true',
+    "published_at: '2026-02-30 12:00'",
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const badDateMessages = await lintZennProse(badDateMd);
+  assert.equal(badDateMessages.length, 1);
+  assert.equal(badDateMessages[0].line, 7);
+
+  const useTagsMd = [
+    '---',
+    "title: 'tags 指定'",
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "tags: ['test']",
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const useTagsMessages = await lintZennProse(useTagsMd);
+  assert.equal(useTagsMessages.length, 1);
+  assert.equal(useTagsMessages[0].line, 5);
+  assert.match(useTagsMessages[0].message, /topics/);
+
+  const missingFmArticle = await linter.lintText(
+    '## A\n\n本文です。\n\n## B\n\n本文です。\n',
+    'articles/sample.md',
+  );
+  const missingFmMessages = missingFmArticle.messages.filter((m) => m.ruleId === 'zenn-prose');
+  assert.equal(missingFmMessages.length, 1);
+  assert.equal(missingFmMessages[0].line, 1);
+});
+
+test('Zenn front matter の複数行配列・ブロック配列・数値/null・未閉じクォート・国旗/キーキャップ絵文字・コメント付きアポストロフィを正しく扱う', async () => {
+  const multilineValidMd = [
+    '---',
+    "title: TypeScript's guide # 70 字を超える長さのコメントをここに書いてもタイトル長に含めないためのテスト用コメント文字列です",
+    "emoji: '🇯🇵'",
+    "type: 'tech'",
+    'topics: [',
+    "  'tanstack',",
+    "  'tanstackoracles',",
+    "  'typescript',",
+    "  'vitest',",
+    "  'pbt',",
+    ']',
+    'published: false',
+    'published_at: null',
+    'publication_name: null',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  assert.deepEqual(await lintZennProse(multilineValidMd), []);
+
+  const keycapAndBlockTopicsValidMd = [
+    '---',
+    "title: 'キーキャップとブロック配列'",
+    "emoji: '1️⃣'",
+    "type: 'tech'",
+    'topics:',
+    '- tanstack',
+    '# コメント行',
+    '',
+    '- vitest',
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  assert.deepEqual(await lintZennProse(keycapAndBlockTopicsValidMd), []);
+
+  const blockTopicsTooLongMd = [
+    '---',
+    "title: 'ブロック配列の文字数超過'",
+    "emoji: '⚡️'",
+    "type: 'tech'",
+    'topics:',
+    '- tanstack',
+    '# 途中のコメントと空行を超えて次を読む',
+    '',
+    '- propertybasedtesting',
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const blockTooLongMessages = await lintZennProse(blockTopicsTooLongMd);
+  assert.equal(blockTooLongMessages.length, 1);
+  assert.equal(blockTooLongMessages[0].line, 5);
+  assert.match(blockTooLongMessages[0].message, /18 字以内/);
+
+  const jsonSchemaMismatchMd = [
+    '---',
+    'title: 123',
+    "emoji: '🔮",
+    "type: 'tech'",
+    'topics: [123]',
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const jsonSchemaMessages = await lintZennProse(jsonSchemaMismatchMd);
+  assert.deepEqual(
+    jsonSchemaMessages.map((m) => m.line),
+    [2, 3, 5],
+  );
+
+  const nullTitleMd = [
+    '---',
+    'title: null',
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const nullTitleMessages = await lintZennProse(nullTitleMd);
+  assert.equal(nullTitleMessages.length, 1);
+  assert.equal(nullTitleMessages[0].line, 2);
+});
+
+test('Zenn front matter のコロン直後の空白欠落・ブロックスカラーのタイトル長・JST 基準の published_at を正しく検証する', async () => {
+  const missingSpaceMd = [
+    '---',
+    'title:テスト',
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published:false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const missingSpaceMessages = await lintZennProse(missingSpaceMd);
+  assert.deepEqual(
+    missingSpaceMessages.map((m) => m.line),
+    [2, 6],
+  );
+
+  const blockScalarOver70Md = [
+    '---',
+    'title: >-',
+    `  ${'あ'.repeat(40)}`,
+    `  ${'い'.repeat(35)}`,
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  const blockOver70Messages = await lintZennProse(blockScalarOver70Md);
+  assert.equal(blockOver70Messages.length, 1);
+  assert.equal(blockOver70Messages[0].line, 2);
+  assert.match(blockOver70Messages[0].message, /70 字以内/);
+
+  const blockScalarValidMd = [
+    '---',
+    'title: |-',
+    '  短いタイトル',
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published: false',
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  assert.deepEqual(await lintZennProse(blockScalarValidMd), []);
+
+  const jstOneHourAgo = new Date(Date.now() + 9 * 60 * 60 * 1000 - 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  const jstTimestamp = `${jstOneHourAgo.getUTCFullYear()}-${pad(jstOneHourAgo.getUTCMonth() + 1)}-${pad(jstOneHourAgo.getUTCDate())} ${pad(jstOneHourAgo.getUTCHours())}:${pad(jstOneHourAgo.getUTCMinutes())}`;
+  const jstPastMd = [
+    '---',
+    "title: 'JST 過去日時のテスト'",
+    "emoji: '🔮'",
+    "type: 'tech'",
+    "topics: ['test']",
+    'published: false',
+    `published_at: '${jstTimestamp}'`,
+    '---',
+    '',
+    '## A',
+    '',
+    '本文です。',
+    '',
+    '## B',
+    '',
+    '本文です。',
+  ].join('\n');
+  assert.deepEqual(await lintZennProse(jstPastMd), []);
+});

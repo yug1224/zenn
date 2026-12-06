@@ -22,7 +22,7 @@ pnpm test:prose-rules # textlint カスタムルール・設定のテストを�
 - `images/<slug>/`: 記事の画像。本文からは `/images/<slug>/<file>` で参照する
 - `.textlintrc.json`: textlint の設定（`preset-ja-technical-writing` / `prh` / `zenn-prose` / フィルタ）
 - `prh.yml`: `textlint-rule-prh` 用の表記統一辞書（`pnpm lint:prose:fix` で自動修正可能）
-- `textlint-rules/zenn-prose/`: Zenn ブログ固有のカスタムルール（段落文字数・文末連続・H5 以下禁止・見出しの段の飛び・単独の見出し・全角コロン・定型クロージング）
+- `textlint-rules/zenn-prose/`: Zenn ブログ固有のカスタムルール（front matter 検証・段落文字数・文末連続・H5 以下禁止・見出しの段の飛び・単独の見出し・全角コロン・定型クロージング）
 - `books/`: 未使用
 
 ## 記事の front matter
@@ -66,7 +66,7 @@ publication_name: 'dress_code'
 ### 公開前チェック
 
 1. `pnpm fmt:check` で整形差分がないことを確認する
-2. `pnpm exec textlint articles/<slug>.md` で表記揺れ・日本語校正・長段落・文末連続・見出しの構成（H5 以下・段の飛び・単独の見出し）に違反がないことを確認する（表記揺れは `pnpm lint:prose:fix` で自動修正できる）
+2. `pnpm exec textlint articles/<slug>.md` で front matter 検証・表記揺れ・日本語校正・長段落・文末連続・見出しの構成（H5 以下・段の飛び・単独の見出し）に違反がないことを確認する（表記揺れは `pnpm lint:prose:fix` で自動修正できる）
 3. `yomiyasu` で推敲し、意味が変わっていないことと WARN 残件を確認する
 4. `pnpm preview` でブラウザ表示（太字・Mermaid 図・表・見出しアンカー・画像）を確認する
 

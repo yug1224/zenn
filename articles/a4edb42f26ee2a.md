@@ -8,7 +8,7 @@ publication_name: 'dress_code'
 published_at: '2026-05-14 00:00'
 ---
 
-![EMからICへ、キャリアは螺旋階段のように上がっていける](/images/a4edb42f26ee2a/Gemini_Generated_Image_f47n03f47n03f47n.png)
+![EMからICへ、キャリアは螺旋階段のように上がっていける](/images/a4edb42f26ee2a/eyecatch.jpg)
 _螺旋階段のように積み上がるキャリア_
 
 ## はじめに

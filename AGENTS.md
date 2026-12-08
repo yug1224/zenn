@@ -68,7 +68,8 @@ publication_name: 'dress_code'
 1. `pnpm fmt:check` で整形差分がないことを確認する
 2. `pnpm exec textlint articles/<slug>.md` で front matter 検証・表記揺れ・日本語校正・長段落・文末連続・見出しの構成（H5 以下・段の飛び・単独の見出し）に違反がないことを確認する（表記揺れは `pnpm lint:prose:fix` で自動修正できる）
 3. `yomiyasu` で推敲し、意味が変わっていないことと WARN 残件を確認する
-4. `pnpm preview` でブラウザ表示（太字・Mermaid 図・表・見出しアンカー・画像）を確認する
+4. `/review-blog` で 7 観点の総合 4.0 以上（P0 / P1 は 0 件）と技術記事 5 観点の全軸 4.0 以上（標準目標 4.3〜4.4 圏）を確認する
+5. `pnpm preview` でブラウザ表示（太字・Mermaid 図・表・見出しアンカー・画像）を確認する
 
 ## 整形
 

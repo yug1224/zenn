@@ -838,6 +838,20 @@ function findFrontMatterErrors(source, filePath) {
   return errors;
 }
 
+function parseCodeBlockLang(raw) {
+  const firstLine = raw.split(/\r?\n/, 1)[0] ?? '';
+  const match = firstLine.match(/^ {0,3}(?:`{3,}|~{3,})([^\r\n]*)/);
+  if (!match) return '';
+  const info = match[1].trim();
+  if (info.length === 0) return '';
+  const separatorIndex = info.indexOf(':');
+  const langInfo = separatorIndex > -1 ? info.slice(0, separatorIndex) : info;
+  const langNames = langInfo.split(' ').filter((name) => name.length > 0);
+  const hasDiff = langNames.includes('diff');
+  const langName = hasDiff ? langNames.find((name) => name !== 'diff') : langNames[0];
+  return (langName ?? '').toLowerCase();
+}
+
 export default function zennProseRule(context, userOptions = {}) {
   const { Syntax, RuleError, report, getSource, getFilePath } = context;
   const options = { ...DEFAULT_OPTIONS, ...userOptions };
@@ -974,6 +988,17 @@ export default function zennProseRule(context, userOptions = {}) {
       if (blockquoteDepth > 0) return;
       const masked = buildMaskedProse(node, getSource(node));
       checkProhibitedExpressions(node, masked);
+    },
+    [Syntax.CodeBlock](node) {
+      if (blockquoteDepth > 0 || !node.lang) return;
+      if (parseCodeBlockLang(getSource(node)) === 'mermaid') {
+        report(
+          node,
+          new RuleError(
+            'Mermaid コードブロックはダークモード時に視認性が落ちるため、archify の light テーマ PNG 画像に置き換えてください。',
+          ),
+        );
+      }
     },
   };
 }

@@ -163,3 +163,6 @@ dist
 .pnp.*
 
 
+
+# Archify intermediate artifacts
+.archify/

@@ -39,14 +39,8 @@ SDUI は、一般には Server-Driven UI の略として使われることが多
 
 私たちのチームでは SDUI を Schema-Driven UI と読んでいます。画面の定義がどこから届くかを並べると、サーバーは出どころの 1 つにすぎないからです。
 
-```mermaid
-flowchart TB
-  A["FE の静的コード"] --> C["Zod の契約"]
-  B["BE の設定"] --> C
-  D["AI の生成"] --> C
-  E["外部 API"] --> C
-  C -->|"適合したものだけ"| F["同じ品質の画面"]
-```
+![Schema-Driven UI の仕組み（author-agnostic）](/images/fe01d8baae2aa8/sdui-schema-contract.png)
+_どの出どころから届いた定義でも、Zod の契約に適合すれば同じ品質の画面を描画する_
 
 どこから届いた画面の定義でも、同じ契約に適合していれば同じ品質の画面が出ます。私たちはこの性質を **author-agnostic（作者に依存しない）** と呼んでいます。
 
@@ -152,12 +146,8 @@ it('すべての契約を JSON Schema に変換できる', () => {
 
 dresscode-frontend から見ると、契約は 2 方向から届きます。
 
-```mermaid
-flowchart TB
-  BE["BE の契約"] -->|"パッケージ"| FE["FE"]
-  UI["ui の契約"] -->|"パッケージ"| FE
-  FE --> V["画面"]
-```
+![FE に届く 2 方向の Zod 契約](/images/fe01d8baae2aa8/contract-flow-to-fe.png)
+_BE の契約と ui の契約がパッケージ経由で FE の変換関数に合流し、画面を描画する_
 
 ## dresscode-frontend で契約のずれを止めている場所
 

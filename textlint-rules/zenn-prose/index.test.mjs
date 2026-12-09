@@ -776,3 +776,55 @@ test('Zenn front matter のコロン直後の空白欠落・ブロックスカ�
   ].join('\n');
   assert.deepEqual(await lintZennProse(jstPastMd), []);
 });
+
+test('mermaid コードブロックを検出し他の言語のコードブロックや引用内は許可する', async () => {
+  const md = [
+    '```mermaid',
+    'flowchart LR',
+    '  A --> B',
+    '```',
+    '',
+    '```MERMAID',
+    'flowchart TD',
+    '  C --> D',
+    '```',
+    '',
+    '```mermaid:title',
+    'flowchart LR',
+    '  X --> Y',
+    '```',
+    '',
+    '```diff mermaid',
+    '+ A --> B',
+    '```',
+    '',
+    '```diff mermaid:sample',
+    '+ A --> B',
+    '```',
+    '',
+    '```diff ts',
+    '+ const y = 2;',
+    '```',
+    '',
+    '```ts',
+    'const x = 1;',
+    '```',
+    '',
+    '> ```mermaid',
+    '> flowchart LR',
+    '>   E --> F',
+    '> ```',
+    '',
+    '    ```mermaid',
+    '    flowchart LR',
+    '      G --> H',
+    '    ```',
+  ].join('\n');
+
+  const messages = await lintZennProse(md);
+  assert.deepEqual(
+    messages.map((m) => m.line),
+    [1, 6, 11, 16, 20],
+  );
+  assert.match(messages[0].message, /mermaid|archify/i);
+});

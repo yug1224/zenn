@@ -15,15 +15,16 @@
     "test:prose-rules": "node --test textlint-rules/zenn-prose/index.test.mjs"
   },
   "dependencies": {
-    "zenn-cli": "^0.5.8"
+    "zenn-cli": "^0.5.20"
   },
   "devDependencies": {
-    "oxfmt": "^0.74.0",
-    "textlint": "^16.1.3",
+    "oxfmt": "^0.83.0",
+    "textlint": "^16.1.4",
     "textlint-filter-rule-allowlist": "^4.0.0",
     "textlint-filter-rule-comments": "^1.3.0",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "textlint-rule-prh": "^6.1.1",
-    "textlint-rule-zenn-prose": "link:./textlint-rules/zenn-prose"
+    "textlint-rule-zenn-prose": "link:./textlint-rules/zenn-prose",
+    "yaml": "^2.9.1"
   }
 }
